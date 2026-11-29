@@ -70,6 +70,28 @@ This is why the container approach works without losing features:
 - Requirements: publish the port exactly as this compose file does — `127.0.0.1:3000` — because `127.0.0.1` is a secure context (`getUserMedia` works without TLS; a LAN IP over HTTP does not).
 - Dictation is **opt-in**: without `DEEPGRAM_API_KEY` the feature is simply unavailable. The key needs ≥ Member permission (the token-mint route requires it). Without it, no audio ever leaves your machine.
 
+## Access via a local domain (OrbStack — optional)
+
+On OrbStack, the container can be reached over a named local URL with zero-setup HTTPS (OrbStack generates a local root CA on your Mac and issues per-domain certificates; no reverse proxy needed). To opt in, load the override file alongside the base one — the base compose stays unchanged and portable to any Docker:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.orbstack.yml up -d
+# → https://learnharness.local   (+ first-visit CA trust prompt in OrbStack)
+```
+
+What `docker-compose.orbstack.yml` adds, and why:
+
+- `dev.orbstack.domains=learnharness.local` — the short domain (OrbStack supports `.local` TLDs only).
+- `dev.orbstack.http-port=3000` — pins the port OrbStack's HTTPS proxy forwards to; Next listens on 3000, which is not a standard web port that auto-detection reliably finds.
+- `LH_ALLOWED_HOSTS=learnharness.local` — upstream's API only accepts `localhost` and IP host names unless the exact name is allow-listed (no wildcards by design).
+
+Notes:
+
+- `https://learnharness.local` is a secure context, so **dictation works over the domain too**. `http://127.0.0.1:3000` from the base file keeps working alongside it — use whichever.
+- The domain resolves only on your machine (OrbStack's own resolution); it adds no LAN exposure, and the container's only published port remains bound to `127.0.0.1`.
+- Not on OrbStack? Simply don't load the override file — nothing in the default stack references it. (On Docker Desktop the equivalent would mean `/etc/hosts` edits plus a TLS-terminating proxy; that setup is deliberately out of scope here.)
+- Shortcut so plain `docker compose` commands keep working: `export COMPOSE_FILE=docker-compose.yml:docker-compose.orbstack.yml`
+
 ## Plugins under the sandbox
 
 LearnHarness is pluggable, and where plugin code actually runs differs by side of the stack:

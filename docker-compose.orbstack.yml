@@ -1,0 +1,31 @@
+# OPTIONAL override — OrbStack only. Do NOT load it elsewhere.
+#
+# Usage (in addition to the base file — the base compose is unchanged and
+# stays portable to any Docker):
+#   docker compose -f docker-compose.yml -f docker-compose.orbstack.yml up -d
+#
+# OrbStack gives every container a local domain with zero-setup HTTPS (local
+# CA installed on the Mac, dynamic certs, built-in reverse proxy). This file:
+#  - names the container  learnharness.local   (OrbStack supports .local TLDs)
+#  - pins the port its HTTPS proxy forwards to (Next listens on 3000, which
+#    is not a standard web port auto-detect reliably hits)
+#  - clears upstream's host-name gate: the API only accepts `localhost` and
+#    IP host names unless the exact name is listed in LH_ALLOWED_HOSTS
+#    (exact names; no wildcards; docs/development.md).
+#
+# Notes:
+#  - https://learnharness.local is a secure context, so navigator.mediaDevices
+#    (dictation) works over the domain too. http://127.0.0.1:3000 from the
+#    base file keeps working alongside it — pick either.
+#  - The domain resolves only on your machine (OrbStack's own resolution);
+#    no LAN exposure is added. The container's only published port remains
+#    bound to 127.0.0.1 (inherited from the base file).
+#  - On first visit OrbStack may ask (once) to trust/install its local CA.
+
+services:
+  learnharness:
+    labels:
+      - dev.orbstack.domains=learnharness.local
+      - dev.orbstack.http-port=3000
+    environment:
+      LH_ALLOWED_HOSTS: learnharness.local
