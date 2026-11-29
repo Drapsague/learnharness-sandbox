@@ -1,0 +1,59 @@
+# Sandboxed deployment of LearnHarness (upstream: amosblomqvist/learnharness, AGPL-3.0).
+# Unofficial, community deployment kit — see README.md for the threat model.
+#
+# The server (agent, tools, plugins, credentials, filesystem access) runs in the
+# container. The UI runs in your Mac's browser at http://127.0.0.1:3000 —
+# including microphone capture for dictation, which is browser-side.
+
+name: learnharness-sandbox
+
+services:
+  learnharness:
+    build: .
+    image: learnharness-sandbox:0.7.0
+    # Loopback bind ONLY, on purpose:
+    #  - keeps the API off your LAN;
+    #  - 127.0.0.1 is a secure context, so navigator.mediaDevices.getUserMedia
+    #    (dictation) works without TLS.
+    ports:
+      - "127.0.0.1:3000:3000"
+    # Optional secrets/keys from .env (copy .env.example). Never committed.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOSTNAME: 0.0.0.0          # bind inside the container (published at 127.0.0.1 on the host)
+      PORT: "3000"
+      LH_DATA_DIR: /data         # chats, jobs, graph, settings, prompts
+      LH_AUTH_FILE: /data/auth.json  # API keys + provider bindings; subscription
+                                 # credential files are written beside it → all in the volume
+    volumes:
+      - lh-data:/data
+    # Hardening:
+    #  - read-only root filesystem (writable: /data volume + tmpfs below)
+    #  - no Linux capabilities, no privilege escalation
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  # Optional fully-local model path; nothing leaves the machine for inference.
+  #   docker compose --profile local up -d
+  # Then in the app UI, add a custom OpenAI-compatible provider:
+  #   Base URL: http://ollama:11434/v1
+  #   (pull a model first: docker compose --profile local exec ollama ollama pull <model>)
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["local"]
+    volumes:
+      - ollama-data:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  lh-data:
+  ollama-data:

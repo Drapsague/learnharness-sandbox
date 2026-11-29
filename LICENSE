@@ -1,0 +1,27 @@
+MIT License
+
+Copyright (c) 2026 Drapsague
+
+The deployment kit in this repository (Dockerfile, Compose file, README,
+configuration) is licensed under the MIT License.
+
+NOTE — the application it builds, LearnHarness
+(https://github.com/amosblomqvist/learnharness), is a separate project by
+Amos Blomqvist, licensed under AGPL-3.0-only. This repository does not
+include, copy or redistribute any upstream code: the image is built from the
+pinned official upstream source at build time. The upstream project is not
+affiliated with and does not endorse this kit.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this deployment kit, to deal in it without restriction, subject to the
+following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the deployment kit.
+
+THE DEPLOYMENT KIT IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE DEPLOYMENT KIT OR THE USE THEREOF.
