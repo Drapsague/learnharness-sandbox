@@ -7,7 +7,10 @@
 # redistributed by this repository.
 
 ########## Stage 1 — fetch pinned source and build ##########
-FROM node:24-slim AS build
+FROM node:26-slim AS build
+
+# Node 26 matches the version upstream's CI and release pipeline use
+# (.github/workflows/ci.yml), so the image builds with the tested toolchain.
 
 ARG LH_UPSTREAM=https://github.com/amosblomqvist/learnharness.git
 # v0.7.0 release commit (2025-11-21). Verify before changing:
@@ -26,11 +29,15 @@ RUN git init /src \
 
 WORKDIR /src
 RUN npm ci
+# Install each core-plugin project's own dependencies (pinned by their
+# package-lock.json) — required before `npm run build` builds them; this is
+# exactly what upstream CI does between `npm ci` and `npm run build`.
+RUN npm run plugins:setup
 RUN npm run build \
  && node scripts/build-server.mjs
 
 ########## Stage 2 — minimal runtime ##########
-FROM node:24-slim AS runtime
+FROM node:26-slim AS runtime
 
 ENV NODE_ENV=production \
     PORT=3000 \
