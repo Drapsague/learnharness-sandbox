@@ -70,6 +70,31 @@ This is why the container approach works without losing features:
 - Requirements: publish the port exactly as this compose file does — `127.0.0.1:3000` — because `127.0.0.1` is a secure context (`getUserMedia` works without TLS; a LAN IP over HTTP does not).
 - Dictation is **opt-in**: without `DEEPGRAM_API_KEY` the feature is simply unavailable. The key needs ≥ Member permission (the token-mint route requires it). Without it, no audio ever leaves your machine.
 
+## Plugins under the sandbox
+
+LearnHarness is pluggable, and where plugin code actually runs differs by side of the stack:
+
+**Backend (Node) — inside the container.**
+
+- **Core plugins** (Flashcards, Coding Questions, Drawing Pad, Rich Code Blocks) ship with the upstream source and are bundled into the image at build time (validated by `scripts/build-server.mjs`). Their code stays read-only inside the image — coherent with the `read_only: true` filesystem.
+- **Community plugins** are not part of the image: they install under `<learning data>/plugins/<id>/` — with this kit, inside the `/data` **volume**. Their backend runs in the jailed process: anything it spawns (e.g. the Coding Questions test runner executing `sh` / `python3`) lands inside `cap_drop: ALL`, `no-new-privileges:true` and the read-only rootfs, with temp directories on the `/tmp` tmpfs.
+
+**Frontend (UI) — in your browser, on the Mac.**
+
+- Plugin UI code is served by the server and executes in the application page (upstream design: same-origin JavaScript, not an iframe). In this web mode there is no Electron bridge, so the frontend has none of the desktop-only APIs — but it is not a sandbox. Enabling a plugin means trusting both its backend (in the container) and its UI code (in your tab).
+
+Practical notes:
+
+- Every newly discovered package starts **disabled**; enabling happens in **Settings → Core plugins / Community plugins**. Community packages whose ID collides with a reserved Core ID are skipped by the host, not substituted.
+- Installing a community package: copy it so that `/data/plugins/<id>/dist/` (+ its manifest) exists inside the volume, then hit **Refresh** in Settings. `docker cp` works, to a running or stopped container:
+
+  ```sh
+  docker cp ./my-plugin learnharness-sandbox-learnharness-1:/data/plugins/my-plugin
+  ```
+
+- Changes to already-loaded plugin code take effect after a restart: `docker compose restart learnharness` (no hot reload, by upstream design).
+- **Plugin installs persist across image rebuilds** — they live in the volume, not the image. The container jail is what contains enabled plugins, so after re-pinning a new upstream version, re-review your enabled plugins deliberately.
+
 ## Updating the pinned commit
 
 The Dockerfile pins one exact upstream commit (`LH_REF`). This is deliberate: there is no auto-updater, and an upgrade is an explicit audit step.
